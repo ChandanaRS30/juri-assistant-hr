@@ -1,0 +1,14 @@
+# Core RAG pipeline + web app:
+fastapi>=0.110
+uvicorn[standard]>=0.29
+
+# Answer generation with Claude (optional - extractive fallback if absent):
+anthropic>=0.39
+
+# High-quality local embeddings (optional - TF-IDF/hashing fallback if absent):
+sentence-transformers>=2.6
+scikit-learn>=1.3
+
+# Optional: expose Juri's retriever as a LangChain retriever
+# (core pipeline runs fine without it)
+langchain-core>=0.2

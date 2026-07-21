@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Juri · Retrieval-Augmented HR Assistant</title>
+<style>
+  :root{
+    --bg:#f4f1ea;          /* warm paper */
+    --panel:#ffffff;
+    --ink:#1d2428;
+    --muted:#6b7580;
+    --line:#e4ddd0;
+    --teal:#0f5c63;        /* deep archival teal */
+    --teal-2:#12747d;
+    --teal-soft:#e2eeee;
+    --gold:#a9791c;        /* citation / traceability accent */
+    --gold-soft:#f3e9d2;
+    --user:#1d2428;
+    --shadow:0 1px 2px rgba(29,36,40,.04),0 8px 24px rgba(29,36,40,.06);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(1200px 400px at 100% -10%, #ece5d6 0%, transparent 60%),
+      var(--bg);
+    color:var(--ink);
+    font-family:"Iowan Old Style","Palatino Linotype",Georgia,serif;
+    line-height:1.6; min-height:100vh;
+  }
+  .shell{max-width:840px;margin:0 auto;padding:0 22px 120px;}
+
+  /* Header */
+  header{padding:34px 0 22px;}
+  .brand{display:flex;align-items:center;gap:16px;}
+  .glyph{
+    width:52px;height:52px;border-radius:14px;flex:none;
+    background:linear-gradient(150deg,var(--teal) 0%,var(--teal-2) 100%);
+    color:#fff;display:grid;place-items:center;
+    font-family:Georgia,serif;font-weight:700;font-size:26px;
+    box-shadow:var(--shadow);
+  }
+  h1{margin:0;font-size:26px;letter-spacing:-.015em;font-weight:600;}
+  .tagline{margin:3px 0 0;color:var(--muted);font-size:14px;
+    font-family:-apple-system,"Segoe UI",Roboto,sans-serif;}
+  .meta{
+    margin-top:18px;display:flex;gap:10px;flex-wrap:wrap;
+    font-family:-apple-system,"Segoe UI",Roboto,sans-serif;font-size:12px;
+  }
+  .chip{background:var(--panel);border:1px solid var(--line);border-radius:999px;
+    padding:5px 12px;color:var(--muted);}
+  .chip b{color:var(--teal);font-weight:600;}
+  .chip.k{background:var(--teal-soft);border-color:transparent;color:var(--teal);font-weight:600;}
+
+  /* Control bar */
+  .bar{
+    display:flex;align-items:center;justify-content:space-between;gap:16px;
+    margin:22px 0 10px;flex-wrap:wrap;
+    font-family:-apple-system,"Segoe UI",Roboto,sans-serif;
+  }
+  .seg{display:inline-flex;background:var(--panel);border:1px solid var(--line);
+    border-radius:12px;padding:3px;box-shadow:var(--shadow);}
+  .seg button{border:none;background:transparent;color:var(--muted);
+    padding:8px 16px;font-size:13px;font-weight:600;cursor:pointer;border-radius:9px;
+    font-family:inherit;transition:all .15s;}
+  .seg button.on{background:var(--teal);color:#fff;}
+  .voice{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);
+    cursor:pointer;user-select:none;}
+  .voice input{accent-color:var(--teal);width:15px;height:15px;}
+
+  .lead{color:var(--muted);font-size:14.5px;margin:6px 0 20px;
+    font-family:-apple-system,"Segoe UI",Roboto,sans-serif;max-width:66ch;}
+
+  .prompts{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:26px;
+    font-family:-apple-system,"Segoe UI",Roboto,sans-serif;}
+  .prompt{font-size:13px;color:var(--teal);background:var(--panel);
+    border:1px solid var(--line);padding:8px 14px;border-radius:10px;cursor:pointer;
+    transition:all .15s;box-shadow:var(--shadow);}
+  .prompt:hover{border-color:var(--teal);transform:translateY(-1px);}
+
+  /* Chat */
+  .thread{display:flex;flex-direction:column;gap:22px;}
+  .turn{display:flex;}
+  .turn.me{justify-content:flex-end;}
+  .ask{max-width:82%;background:var(--user);color:#fff;padding:12px 17px;
+    border-radius:16px 16px 4px 16px;font-size:15.5px;
+    font-family:-apple-system,"Segoe UI",Roboto,sans-serif;}
+  .reply{width:100%;background:var(--panel);border:1px solid var(--line);
+    border-radius:4px 16px 16px 16px;box-shadow:var(--shadow);overflow:hidden;}
+  .reply .body{padding:18px 20px 14px;font-size:15.5px;}
+  .reply .body p{margin:0 0 10px;}
+  .reply .body p:last-child{margin-bottom:0;}
+  .structured{white-space:pre-wrap;font-family:"SFMono-Regular",Consolas,monospace;
+    font-size:13.5px;line-height:1.55;background:#fbfaf6;border-radius:10px;
+    padding:14px 16px;border:1px solid var(--line);}
+
+  .cite{color:var(--gold);font-weight:700;font-size:11px;vertical-align:super;
+    font-family:-apple-system,sans-serif;padding:0 1px;}
+
+  /* Sources block, the centerpiece */
+  .sources{background:#fbf9f3;border-top:1px solid var(--line);padding:14px 20px 16px;}
+  .sources h4{margin:0 0 10px;font-size:10.5px;text-transform:uppercase;
+    letter-spacing:.11em;color:var(--gold);font-weight:700;
+    font-family:-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;align-items:center;gap:7px;}
+  .sources h4::before{content:"";width:14px;height:14px;border-radius:4px;
+    background:var(--gold-soft);border:1.5px solid var(--gold);display:inline-block;}
+  .source{display:flex;align-items:baseline;gap:11px;padding:5px 0;
+    font-family:-apple-system,"Segoe UI",Roboto,sans-serif;font-size:13px;color:var(--muted);}
+  .badge{flex:none;width:22px;height:22px;border-radius:7px;background:var(--gold-soft);
+    color:var(--gold);font-weight:700;font-size:11px;display:grid;place-items:center;}
+  .doc{color:var(--ink);font-weight:600;}
+  .sec{color:var(--muted);}
+  .sim{margin-left:auto;font-variant-numeric:tabular-nums;color:#a9a191;font-size:12px;}
+  .foot{display:flex;justify-content:space-between;align-items:center;
+    padding:9px 20px;border-top:1px solid var(--line);
+    font-family:-apple-system,"Segoe UI",Roboto,sans-serif;}
+  .stamp{font-size:11px;color:#a9a191;}
+  .listen{font-size:12px;color:var(--teal);background:none;border:none;cursor:pointer;
+    font-family:inherit;font-weight:600;padding:4px 6px;border-radius:6px;}
+  .listen:hover{background:var(--teal-soft);}
+  .thinking{color:var(--muted);font-style:italic;font-size:14.5px;
+    font-family:-apple-system,"Segoe UI",Roboto,sans-serif;padding:4px 0;}
+
+  /* Composer */
+  .composer{position:sticky;bottom:0;background:linear-gradient(to top,var(--bg) 72%,transparent);
+    padding:18px 0 8px;margin-top:28px;}
+  .composer .row{display:flex;gap:10px;background:var(--panel);border:1px solid var(--line);
+    border-radius:14px;padding:7px 7px 7px 8px;box-shadow:var(--shadow);align-items:center;}
+  .composer input[type=text]{flex:1;border:none;outline:none;background:transparent;
+    font-size:15.5px;padding:9px 8px;color:var(--ink);
+    font-family:-apple-system,"Segoe UI",Roboto,sans-serif;}
+  .mic{width:42px;height:42px;border:none;border-radius:10px;background:#f0ece1;color:var(--ink);
+    font-size:17px;cursor:pointer;flex:none;transition:all .15s;}
+  .mic:hover{background:#e8e2d4;}
+  .mic.live{background:#b23b32;color:#fff;animation:pulse 1s infinite;}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.6;}}
+  .go{border:none;border-radius:10px;background:var(--teal);color:#fff;
+    padding:0 22px;height:42px;font-size:15px;font-weight:600;cursor:pointer;flex:none;
+    font-family:-apple-system,"Segoe UI",Roboto,sans-serif;transition:background .15s;}
+  .go:hover{background:var(--teal-2);}
+  .go:disabled{opacity:.5;cursor:not-allowed;}
+
+  @media(max-width:560px){
+    h1{font-size:22px;} .ask,.reply{max-width:100%;}
+    .bar{flex-direction:column;align-items:flex-start;}
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="brand">
+      <div class="glyph">J</div>
+      <div>
+        <h1>Juri</h1>
+        <p class="tagline">Retrieval-augmented HR assistant. Every answer grounded in policy, traceable to its source.</p>
+      </div>
+    </div>
+    <div class="meta" id="meta"><span class="chip">Starting pipeline…</span></div>
+  </header>
+
+  <div class="bar">
+    <div class="seg" id="seg">
+      <button data-mode="conversational" class="on">Conversational</button>
+      <button data-mode="structured">Structured</button>
+    </div>
+    <label class="voice"><input type="checkbox" id="speakBack" /> Speak answers aloud</label>
+  </div>
+
+  <p class="lead">
+    Ask about vacation, benefits, remote work, onboarding, or conduct. Answers are drawn
+    only from the indexed policy documents, and each claim is traceable to the exact
+    source shown beneath the reply. Switch to Structured for a compliance-style breakdown,
+    or use the microphone to ask by voice.
+  </p>
+
+  <div class="prompts" id="prompts">
+    <span class="prompt">How many vacation days do I get?</span>
+    <span class="prompt">Can I work from home?</span>
+    <span class="prompt">What is the pension contribution?</span>
+    <span class="prompt">How long is the probation period?</span>
+  </div>
+
+  <div class="thread" id="thread"></div>
+
+  <div class="composer">
+    <div class="row">
+      <input id="q" type="text" placeholder="Ask Juri about an HR policy…" autocomplete="off" />
+      <button class="mic" id="mic" title="Ask by voice">🎤</button>
+      <button class="go" id="go">Ask</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const thread=document.getElementById('thread'), input=document.getElementById('q'),
+      go=document.getElementById('go'), mic=document.getElementById('mic'),
+      speakBack=document.getElementById('speakBack');
+let mode='conversational';
+
+document.getElementById('seg').addEventListener('click',e=>{
+  if(e.target.dataset.mode){ mode=e.target.dataset.mode;
+    [...e.currentTarget.children].forEach(b=>b.classList.toggle('on',b.dataset.mode===mode)); }
+});
+
+async function loadMeta(){
+  try{ const d=await (await fetch('/api/info')).json();
+    document.getElementById('meta').innerHTML=
+      `<span class="chip"><b>${d.chunks_indexed}</b> policy chunks indexed</span>`+
+      `<span class="chip k">embeddings: ${d.embedding_backend}</span>`+
+      `<span class="chip">grounded &amp; cited</span>`;
+  }catch(e){ document.getElementById('meta').innerHTML='<span class="chip">Pipeline offline</span>'; }
+}
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const cites=t=>esc(t).replace(/\[(\d+)\]/g,'<span class="cite">[$1]</span>');
+
+function addAsk(t){const el=document.createElement('div');el.className='turn me';
+  el.innerHTML=`<div class="ask">${esc(t)}</div>`;thread.appendChild(el);
+  el.scrollIntoView({behavior:'smooth',block:'end'});}
+function addThinking(){const el=document.createElement('div');el.className='turn';el.id='thinking';
+  el.innerHTML=`<div class="reply"><div class="body"><span class="thinking">Retrieving relevant policy…</span></div></div>`;
+  thread.appendChild(el);el.scrollIntoView({behavior:'smooth',block:'end'});}
+
+function speak(text){ if(!speakBack.checked)return;
+  const clean=text.replace(/\[\d+\]/g,'').replace(/\s+/g,' ');
+  window.speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(clean);u.rate=1.0;window.speechSynthesis.speak(u);}
+
+function addReply(d){
+  const t=document.getElementById('thinking');if(t)t.remove();
+  let body= d.mode==='structured'
+    ? `<div class="structured">${cites(d.answer)}</div>`
+    : d.answer.split(/\n+/).filter(Boolean).map(p=>`<p>${cites(p)}</p>`).join('');
+  let sources='';
+  if(d.sources&&d.sources.length){
+    const rows=d.sources.map(s=>`<div class="source"><span class="badge">${s.n}</span>
+      <span><span class="doc">${esc(s.source)}</span>${s.section?' <span class="sec">'+esc(s.section)+'</span>':''}</span>
+      <span class="sim">${s.score}</span></div>`).join('');
+    sources=`<div class="sources"><h4>Sources, traceable to</h4>${rows}</div>`;
+  }
+  const el=document.createElement('div');el.className='turn';
+  el.innerHTML=`<div class="reply"><div class="body">${body}</div>${sources}
+    <div class="foot"><span class="stamp">generated by ${esc(d.backend)} · ${esc(d.mode)} mode</span>
+    <button class="listen">Read aloud</button></div></div>`;
+  const lb=el.querySelector('.listen');
+  lb.addEventListener('click',()=>{
+    if(window.speechSynthesis.speaking){window.speechSynthesis.cancel();lb.textContent='Read aloud';}
+    else{speakBack.checked=true;speak(d.answer);lb.textContent='Stop';
+      const iv=setInterval(()=>{if(!window.speechSynthesis.speaking){lb.textContent='Read aloud';clearInterval(iv);}},300);}
+  });
+  thread.appendChild(el);el.scrollIntoView({behavior:'smooth',block:'end'});
+  speak(d.answer);
+}
+
+async function ask(q){
+  addAsk(q);addThinking();go.disabled=true;
+  try{ const d=await (await fetch('/api/ask',{method:'POST',
+    headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q,mode})})).json();
+    addReply(d);
+  }catch(e){const t=document.getElementById('thinking');if(t)t.remove();
+    addReply({answer:'Something went wrong reaching the server. Please try again.',sources:[],backend:'error',mode});}
+  go.disabled=false;
+}
+function submit(){const q=input.value.trim();if(!q)return;window.speechSynthesis.cancel();input.value='';ask(q);}
+go.addEventListener('click',submit);
+input.addEventListener('keydown',e=>{if(e.key==='Enter')submit();});
+document.getElementById('prompts').addEventListener('click',e=>{
+  if(e.target.classList.contains('prompt')){input.value=e.target.textContent;submit();}});
+
+mic.addEventListener('click',()=>{
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){alert('Voice input needs Chrome or Edge.');return;}
+  const rec=new SR();rec.lang='en-US';rec.interimResults=false;mic.classList.add('live');
+  rec.onresult=e=>{input.value=e.results[0][0].transcript;mic.classList.remove('live');submit();};
+  rec.onerror=()=>mic.classList.remove('live');rec.onend=()=>mic.classList.remove('live');
+  rec.start();
+});
+
+loadMeta();
+</script>
+</body>
+</html>

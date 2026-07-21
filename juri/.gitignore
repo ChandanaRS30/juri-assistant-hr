@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.env
+data/vector_index.pkl
+.venv/
+venv/
+.DS_Store
